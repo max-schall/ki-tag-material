@@ -62,6 +62,7 @@
     return b;
   }
   document.querySelectorAll('.doc blockquote').forEach((q) => {
+    if (/^(Ohne Leitung|Tipp)/.test(q.textContent.trim())) return; // Hinweis, kein Prompt
     q.append(copyButton(() => q.innerText.replace(/\s*Kopier(en|t ✓)\s*$/, '').trim()));
   });
 
@@ -75,7 +76,58 @@
 
   const fields = [...document.querySelectorAll('[data-key]')];
   const entries = document.querySelector('.entries');
-  if (!space || (!fields.length && !entries)) return;
+  const uhr = document.querySelector('.raumuhr');
+  if (!(space || uhr) || (!fields.length && !entries && !uhr)) return;
+
+  /* ---------- Raum-Uhr und Hilferuf (Räume ohne Leitung) ---------- */
+  const schritte = uhr ? JSON.parse(uhr.dataset.schritte) : [];
+  const hilfe = document.querySelector('.ru-hilfe');
+  let start = null, versatz = 0, warSchritt = -1, ton = null, gerufen = false;
+  const lokal = uhr?.dataset.lokal; // öffentliche Seite: Die Uhr läuft nur auf diesem Gerät
+  const uhrStand = () => { let t = null; try { t = Number(localStorage.getItem('ki-uhr-' + lokal)) || null; } catch { /* egal */ } return { jetzt: Date.now(), start: t && Date.now() - t < 2 * 3600e3 ? t : null }; };
+  const raum = (aktion) => (lokal ? raumLokal(aktion) : api('/api/m/raum', { space, aktion, deviceId: device }).then((r) => { if (!r.ok) status(r.error, 'err'); return refresh(); }).catch(() => status('keine Verbindung', 'err')));
+  function raumLokal(aktion) {
+    try { if (aktion === 'start') localStorage.setItem('ki-uhr-' + lokal, String(Date.now())); else localStorage.removeItem('ki-uhr-' + lokal); } catch { /* egal */ }
+    raumStand(aktion === 'start' ? { jetzt: Date.now(), start: Date.now() } : { jetzt: Date.now(), start: null }); wach();
+  }
+  /** Bildschirm anlassen, solange die Uhr auf diesem Gerät läuft */
+  let sperre = null;
+  async function wach() { try { if (start !== null && !document.hidden) sperre ??= await navigator.wakeLock?.request('screen'); else { await sperre?.release(); sperre = null; } sperre?.addEventListener('release', () => { sperre = null; }); } catch { /* geht nicht überall */ } }
+  function signal() {
+    try { navigator.vibrate?.([200, 100, 200]); } catch { /* egal */ }
+    if (!ton) return; // nur auf dem Gerät, das die Uhr gestartet hat
+    const o = ton.createOscillator(), g = ton.createGain();
+    o.frequency.value = 660; g.gain.setValueAtTime(0.3, ton.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ton.currentTime + 1.2);
+    o.connect(g).connect(ton.destination); o.start(); o.stop(ton.currentTime + 1.2);
+  }
+  function zeigeUhr() {
+    if (!uhr) return;
+    const t = uhr.querySelector('.ru-text'), z = uhr.querySelector('.ru-zeit'), b = uhr.querySelector('.ru-start');
+    uhr.classList.toggle('an', start !== null);
+    if (start === null) { warSchritt = -1; t.innerHTML = '<strong>Raum-Uhr</strong><span>' + (lokal ? 'Auf einem Gerät starten und sichtbar hinlegen.' : 'Startet für alle Geräte im Raum.') + '</span>'; z.textContent = ''; b.textContent = 'Alle da? Uhr starten'; return; }
+    const min = (Date.now() + versatz - start) / 60000, i = schritte.findIndex((s) => min < s[1]);
+    b.textContent = 'Zurücksetzen';
+    if (warSchritt !== -1 && i !== warSchritt) signal();
+    warSchritt = i === -1 ? -2 : i;
+    const [k, l] = [document.createElement('strong'), document.createElement('span')];
+    if (i === -1) { k.textContent = 'Zeit ist um'; l.textContent = 'Sichern und zurück in die Aula.'; z.textContent = ''; } else {
+      const r = Math.max(0, Math.ceil((schritte[i][1] - min) * 60));
+      k.textContent = `${i + 1}/${schritte.length} ${schritte[i][2]}`; l.textContent = schritte[i + 1] ? `Danach: ${schritte[i + 1][2]}` : 'Letzter Schritt';
+      z.textContent = `${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}`;
+    }
+    t.replaceChildren(k, l);
+  }
+  function raumStand(v) {
+    start = v.start ?? null; versatz = v.jetzt - Date.now(); zeigeUhr();
+    gerufen = !!v.hilfe;
+    if (hilfe) { hilfe.textContent = gerufen ? 'Hilfe ist gerufen. Erledigt?' : 'Hilfe rufen'; hilfe.classList.toggle('gerufen', gerufen); }
+  }
+  uhr?.querySelector('.ru-start').addEventListener('click', () => {
+    if (start === null) { try { ton ??= new AudioContext(); } catch { /* ohne Ton */ } raum('start'); } else if (confirm(lokal ? 'Raum-Uhr zurücksetzen?' : 'Raum-Uhr für alle im Raum zurücksetzen?')) raum('stopp');
+  });
+  hilfe?.addEventListener('click', () => raum(gerufen ? 'hilfe-da' : 'hilfe'));
+  if (uhr) setInterval(zeigeUhr, 500);
+  if (lokal) { raumStand(uhrStand()); wach(); document.addEventListener('visibilitychange', wach); return; }
 
   /* ---------- Gemeinsame Felder ---------- */
   const pending = new Map(); // key → Timer
@@ -203,6 +255,7 @@
       const v = await r.json();
       applyFields(v.fields || {}, requestedAt);
       renderEntries(v.entries || []);
+      raumStand(v);
       if (offline) { offline = false; status('wieder verbunden ✓'); }
     } catch {
       if (!offline) { offline = true; status('keine Verbindung zum Laptop', 'err', true); }

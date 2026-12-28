@@ -1,4 +1,4 @@
-/* Material-Seiten (Handy, Tablet, Laptop) im Design „Waage – Schlagbaum“ der Präsentation:
+/* Material-Seiten (Handy, Tablet, Laptop) im Design der Präsentation:
    Sichtbeton, sehr breite Schrift, Haarlinien statt Flächen. */
 @font-face { font-family: 'Archivo Variable'; font-weight: 100 900; font-stretch: 62% 125%; src: url(font.woff2) format('woff2-variations'); font-display: swap; }
 :root {
@@ -101,3 +101,26 @@ blockquote { margin: 12px 0; padding: 12px 16px; background: transparent; border
 .entry .copy { margin-top: 6px; font-size: 13px; padding: 3px 10px; }
 .e-meta { font-size: 13px; color: var(--muted); display: flex; align-items: center; }
 
+details { margin: 12px 0; } summary { cursor: pointer; font-weight: 700; }
+.raumuhr { position: sticky; top: 46px; z-index: 4; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 14px 0; padding: 12px 16px; background: var(--bg); border: 2px solid var(--fg); }
+.raumuhr .ru-text { flex: 1 1 180px; line-height: 1.25; } .raumuhr span { display: block; font-size: 14px; color: var(--muted); } .ru-zeit { font-size: 34px; font-weight: 850; font-stretch: var(--wide); font-variant-numeric: tabular-nums; line-height: 1; }
+.raumuhr.an { border-left: 10px solid var(--ein); } .raumuhr.an .btn { background: none; color: var(--muted); border-width: 1px; font-size: 13px; padding: 4px 8px; }
+.hilferuf { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 24px 0; } .gerufen { background: var(--ein); color: #000; }
+
+/* Farbe je Teil des Nachmittags: --teil kommt von der Seite, wie auf den Folien. Grün, Orange, Rot bleiben für erlaubt, Vorsicht, nicht erlaubt. */
+body, .cards, .card, h2, section, .qrs a { --tf: var(--teil, #868b87); --accent: color-mix(in srgb, var(--tf) 70%, black); --accent-soft: color-mix(in srgb, var(--tf) 20%, var(--bg)); }
+.top { border-top: 6px solid var(--tf); }
+h1 { line-height: 1.3; text-decoration: underline var(--tf) .11em; text-underline-offset: .2em; text-decoration-skip-ink: none; }
+h2[style], .doc section h2 { border-left: 10px solid var(--tf); padding-left: 12px; }
+.card { border-top-color: var(--tf); } .card:hover, .card:focus-visible { border-top-color: var(--accent); }
+.doc th { background: var(--accent-soft); } .doc blockquote, blockquote { border-left-color: var(--tf); background: color-mix(in srgb, var(--tf) 9%, var(--bg)); }
+.btn { background: var(--accent); border-color: var(--accent); color: #fff; } .copy { border-color: var(--accent); color: var(--accent); } .copy:hover { background: var(--accent); color: #fff; }
+.entries { border-top-color: var(--tf); } .entry { border-left-color: var(--tf); } .entry.own { border-left-color: var(--accent); }
+.raumuhr { border-color: var(--tf); } .raumuhr.an { border-left-color: var(--tf); }
+.antw b { background: var(--accent); color: #fff; } .tip { border-left-color: var(--tf); }
+.z { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 6px; font-size: 14px; font-weight: 850; line-height: 1; color: #fff; background: var(--muted); } .z.ja { background: var(--correct); } .z.nein { background: var(--warn); } .z.acht { background: var(--ein); color: #000; }
+.fertig { background: var(--accent-soft); padding: 10px 14px; }
+@media print { * { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+.doc blockquote:not(:has(.copy)) { padding-bottom: 14px; } h1 .nb { white-space: nowrap; }
+.qrs { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 20px; } .qrs a { border: 1px solid var(--line); border-top: 6px solid var(--tf); padding: 14px; color: var(--fg); text-decoration: none; break-inside: avoid; } .qrs img { display: block; width: 100%; background: #fff; padding: 14px; } .qrs strong { display: block; margin-top: 10px; font-size: 19px; font-weight: 800; font-stretch: var(--wide); } .qrs span { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.card { hyphens: auto; overflow-wrap: anywhere; }
